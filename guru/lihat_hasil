@@ -1,0 +1,55 @@
+<?php
+session_start();
+require '../db.php';
+
+if(!isset($_SESSION['user_id']) || $_SESSION['role'] != 'guru'){
+    header("Location: ../index.php");
+    exit;
+}
+
+// Ambil hasil quiz siswa
+$stmt = $conn->prepare("
+    SELECT qr.*, u.nama, q.judul
+    FROM quiz_results qr
+    JOIN users u ON qr.user_id = u.id
+    JOIN quizzes q ON qr.quiz_id = q.id
+    WHERE q.room_id IN (SELECT id FROM rooms WHERE guru_id=:guru_id)
+    ORDER BY qr.created_at DESC
+");
+$stmt->execute(['guru_id'=>$_SESSION['user_id']]);
+$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Hasil Siswa - Sea Education</title>
+    <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-4">
+    <h3>Hasil Quiz Siswa</h3>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Nama Siswa</th>
+                <th>Quiz</th>
+                <th>Score</th>
+                <th>Tanggal</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach($results as $r): ?>
+                <tr>
+                    <td><?= $r['nama'] ?></td>
+                    <td><?= $r['judul'] ?></td>
+                    <td><?= $r['score'] ?></td>
+                    <td><?= $r['created_at'] ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>
